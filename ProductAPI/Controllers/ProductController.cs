@@ -50,13 +50,20 @@ namespace ProductAPI.Controllers
             return productRepository.UpdateProduct(product);
         }
 
-        // PUT: ProductController/Delete
+        // DELETE: ProductController/Delete
         [HttpDelete]
         [Route("/[controller]/[action]")]
         public void Delete(int id)
         {
             productRepository.DeleteProduct(id);
         }
-
+        
+        // DELETE: ProductController/Delete
+        [HttpDelete]
+        [Route("/[controller]/[action]")]
+        public void DeleteByName(string productName)
+        {
+            productRepository.DeleteProductByName(productName);
+        }
     }
 }

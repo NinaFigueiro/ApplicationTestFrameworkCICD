@@ -1,68 +1,68 @@
 ﻿using EaFramework.Config;
 using Microsoft.Playwright;
 
-namespace EaFramework.Driver;
-
-public class PlaywrightDriver : IDisposable, IPlaywrightDriver
+namespace EaFramework.Driver
 {
-    private readonly AsyncLazy<IBrowser> _browser;
-    private readonly AsyncLazy<IBrowserContext> _browserContext;
-    private readonly AsyncLazy<IPage> _page;
-    private readonly IPlaywrightDriverInitializer _playwrightDriverInitializer;
-    private readonly TestSettings _testSettings;
-    private bool _isDisposed;
-
-    public PlaywrightDriver(TestSettings testSettings, IPlaywrightDriverInitializer playwrightDriverInitializer)
+    public class PlaywrightDriver : IDisposable
     {
-        _testSettings = testSettings;
-        _playwrightDriverInitializer = playwrightDriverInitializer;
+        private readonly AsyncTask<IBrowser> _browser;
+        private readonly AsyncTask<IBrowserContext> _browserContext;
+        private readonly TestSettings _testSettings;
+        private readonly IPlaywrightDriverInitializer _playwrightDriverInitializer;
+        private readonly AsyncTask<IPage> _page;
+        private bool _isDisposed;
 
-        _browser = new AsyncLazy<IBrowser>(InitializePlaywright);
-        _browserContext = new AsyncLazy<IBrowserContext>(CreateBrowserContext);
-        _page = new AsyncLazy<IPage>(CreatePageAsync);
-    }
-
-    public Task<IPage> Page => _page.Value;
-
-    public Task<IBrowser> Browser => _browser.Value;
-
-    public Task<IBrowserContext> BrowserContext => _browserContext.Value;
-
-    public void Dispose()
-    {
-        if (_isDisposed) return;
-
-        if (_browser.IsValueCreated)
-            Task.Run(async () =>
-            {
-                await (await Browser).CloseAsync();
-                await (await Browser).DisposeAsync();
-            });
-
-        _isDisposed = true;
-    }
-
-
-    private async Task<IBrowser> InitializePlaywright()
-    {
-        return _testSettings.DriverType switch
+        public PlaywrightDriver(TestSettings testSettings, IPlaywrightDriverInitializer playwrightDriverInitializer)
         {
-            DriverType.Chrome => await _playwrightDriverInitializer.GetChromeDriverAsync(_testSettings),
-            DriverType.Firefox => await _playwrightDriverInitializer.GetFirefoxDriverAsync(_testSettings),
-            DriverType.Edge => await _playwrightDriverInitializer.GetWebKitDriverAsync(_testSettings),
-            DriverType.Chromium => await _playwrightDriverInitializer.GetChromiumDriverAsync(_testSettings),
-            _ => await _playwrightDriverInitializer.GetChromiumDriverAsync(_testSettings)
-        };
-    }
+            _testSettings = testSettings;
+            _playwrightDriverInitializer = playwrightDriverInitializer;
+            //Calling an async function inside non assync function
+            // The constructor cannot be 
+            _browser = new AsyncTask<IBrowser>(InitializePlaywright);
+            _browserContext = new AsyncTask<IBrowserContext>(CreateBrowserContext);
+            _page = new AsyncTask<IPage>(CreatePageAsync);
+        }
 
+        public Task<IPage> Page => _page.Value;
+        public Task<IBrowser>  Browser => _browser.Value;
+        public Task<IBrowserContext> BrowserContext => _browserContext.Value;
 
-    private async Task<IPage> CreatePageAsync()
-    {
-        return await (await _browser).NewPageAsync();
-    }
+        private async Task<IBrowser> InitializePlaywright()
+        {
+            return _testSettings.DriverType switch
+            {
+                DriverType.Chromium => await _playwrightDriverInitializer.GetChromiumDriverAsync(_testSettings),
+                DriverType.Chrome => await _playwrightDriverInitializer.GetChromeDriverAsync(_testSettings),
+                DriverType.Edge => await _playwrightDriverInitializer.GetEdgeDriverAsync(_testSettings),
+                DriverType.FireFox => await _playwrightDriverInitializer.GetFirefoxDriverAsync(_testSettings),
+                _ => await _playwrightDriverInitializer.GetChromeDriverAsync(_testSettings)
+            };
+        }
 
-    private async Task<IBrowserContext> CreateBrowserContext()
-    {
-        return await (await _browser).NewContextAsync();
+        private async Task<IBrowserContext> CreateBrowserContext()
+        {
+            return await (await _browser).NewContextAsync();
+        }
+
+        private async Task<IPage> CreatePageAsync()
+        {
+            return await (await _browserContext).NewPageAsync();
+            
+        }
+
+        public void Dispose()
+        {
+            if (!_isDisposed) return;
+            if (!_browser.IsValueCreated)
+            {
+                Task.Run(async () =>
+                    {
+                        await (await Browser).CloseAsync();
+                        await (await Browser).DisposeAsync();
+                    });
+            }
+            _isDisposed = true;
+        }
+
     }
 }

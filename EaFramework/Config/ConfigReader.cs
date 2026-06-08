@@ -1,23 +1,22 @@
-﻿using System.Reflection;
+﻿using Newtonsoft.Json.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace EaFramework.Config;
-
-public static class ConfigReader
+namespace EaFramework.Config
 {
-    public static TestSettings ReadConfig()
+    public static class ConfigReader
     {
-        var configFile = File.ReadAllText(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "/appsettings.json");
-
-        var jsonSerializerSettings = new JsonSerializerOptions()
+        public static TestSettings ReadConfig()
         {
-            PropertyNameCaseInsensitive = true
-        };
-        
-        jsonSerializerSettings.Converters.Add(new JsonStringEnumConverter());
-        
-        return JsonSerializer.Deserialize<TestSettings>(configFile, jsonSerializerSettings);
+            var configFile = File.ReadAllText(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) + "/appSettings.json");
 
+            var jsonSerializerSettings = new JsonSerializerOptions()
+            {
+                PropertyNameCaseInsensitive = true
+            };
+            jsonSerializerSettings.Converters.Add(new JsonStringEnumConverter());
+            return JsonSerializer.Deserialize<TestSettings>(configFile, jsonSerializerSettings);
+        }
     }
 }
